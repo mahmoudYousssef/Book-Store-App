@@ -14,7 +14,7 @@ const BookSchema = new mongoose.Schema({
     require: true,
   },
   price: {
-    type: number,
+    type: Number,
     require: true,
   },
   stock: {
@@ -23,16 +23,16 @@ const BookSchema = new mongoose.Schema({
     default: 0,
   },
   isFeautred: {
-    type: Boolian,
+    type:Boolean,
     default: false,
   },
   isOnSale: {
-    type: Boolian,
+    type: Boolean,
     default: false,
   },
   discountPercent: {
-    type: Boolian,
-    default: false,
+    type: String,
+    default: "0",
   },
   category: {
     type:mongoose.Schema.ObjectId, ref:"Category"

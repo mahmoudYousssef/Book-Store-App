@@ -4,9 +4,15 @@ const app = express();
 const cors = require("cors");
 const dotenv = require("dotenv").config();
 
-// const connectDB = require("./config/db");
+const connectDB = require("./config/db");
 
-// connectDB();
+connectDB();
+app.use(express.json());
+
+app.use("/users", require("./routes/users"));
+app.use("/books", require("./routes/books"));
+app.use("/category", require("./routes/category"));
+
 
 app.use(cors());
 
