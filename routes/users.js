@@ -28,7 +28,7 @@ router.post("/register", async (req, res) => {
 
   await newUSer.save();
 
-  let token = jwt.sign({ email, id: newUSer._id }, process.env.JWT_SECRET_Key, {
+  let token = jwt.sign({ email, id: newUSer._id }, process.env.SECRET_KEY, {
     expiresIn: "1w",
   });
   res
@@ -55,11 +55,10 @@ router.post("/signin", async (req, res) => {
     return res.status(400).json({ message: "Invalid email or password" });
   }
 
-  res.json({ message: "Signin successful", user, token });
 });
 
 router.get("/:id", async (req, res) => {
-  const user = await User.findById(req.params.id);
+  const user = await User.findById(req.params.id, "-password");
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }
