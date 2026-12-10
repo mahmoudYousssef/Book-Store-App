@@ -40,25 +40,27 @@ function Hero(deviceType = "desktop") {
       dotListClass="custom-dot-list-style"
       itemClass="carousel-item-padding-40-px"
     >
-      <div className="relative h-[70vh] md:h-[80vh] ">
+      <div className="relative w-full min-h-[260px] h-[55vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh]">
         <img
           src="/img_1.jpg"
           alt="img 1"
-          className="block h-full w-full object-cover"
+          className="absolute block h-full w-full object-cover"
         ></img>
       </div>
-      <div className="relative h-[70vh] md:h-[80vh] ">
+          <div className="relative w-full min-h-[260px] h-[55vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh]">
+
         <img
           src="/img_2.jpg"
           alt="img 2"
-          className="block h-full w-full object-cover"
+          className="absolute block h-full w-full object-cover"
         ></img>
       </div>
-      <div className="relative h-[70vh] md:h-[80vh] ">
+          <div className="relative w-full min-h-[260px] h-[55vh] sm:h-[60vh] md:h-[70vh] lg:h-[80vh]">
+
         <img
-          src="/img_2.jpg"
+          src="/img_3.jpg"
           alt="img 3"
-          className="block h-full w-full object-cover"
+          className="absolute block h-full w-full object-cover"
         ></img>
       </div>
     </Carousel>
