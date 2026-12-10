@@ -4,25 +4,38 @@
 
 body {
   margin: 0;
-  font-family:'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-button{
-  background: #F86D72;
+h3 {
+  font-size: 28px;
+  padding: 6px;
+  position: relative;
+  font-weight: bold;
+}
+h3::before {
+  position: absolute;
+  content: "";
+  bottom: 4px;
+  background-color: #f86d72;
+  height: 6px;
+  width: 140px;
+}
+
+button {
+  background: #f86d72;
   color: white;
   border-radius: 16px;
   padding: 10px;
   width: 100px;
   transition: 0.3s all;
-
-
 }
-button:hover{
+button:hover {
   background: #dd6165;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family:
+    source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
 }

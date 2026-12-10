@@ -1,12 +1,16 @@
-import React from 'react'
 import Hero from '../components/Hero'
 import Highlights from '../components/Highlights'
+import FeaturedProducts from '../components/FeaturedProducts'
 
 function Home() {
   return (
     <div>
       <Hero/>
-      <Highlights/>
+
+    <div className='p-8'> 
+        <Highlights/>
+        <FeaturedProducts/>
+    </div> 
     </div>
   )
 }
