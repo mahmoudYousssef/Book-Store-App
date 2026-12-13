@@ -29,6 +29,16 @@ router.post("/createCategory", async (req, res) => {
   }
 
 });
-
+router.get("/getCategories", async (req, res) => {
+  try {
+    const categories = await Category.find(req.params.id)
+    if (!categories) {
+      return res.status(404).json({ message: "Category not found" });
+    }
+    res.status(200).json(categories);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 module.exports = router;
 

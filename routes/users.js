@@ -24,12 +24,23 @@ router.post("/register", async (req, res) => {
     email,
     password: hashedPassword,
     name,
+    role: "user", // Default role is set to "user"
   });
 
   await newUSer.save();
 
-  let token = jwt.sign({ email, id: newUSer._id }, process.env.SECRET_KEY, {
-    expiresIn: "1w",
+  let token = jwt.sign(
+    { email, id: newUSer._id, role: newUSer.role },
+    process.env.SECRET_KEY,
+    {
+      expiresIn: "1w",
+    },
+  );
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // Set to true in production
+    sameSite: "1ax", // Adjust based on your needs
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
   });
   res
     .status(201)
@@ -46,15 +57,33 @@ router.post("/signin", async (req, res) => {
 
   let user = await User.findOne({ email });
   if (user && (await bcrypt.compare(password, user.password))) {
-    let token = jwt.sign({ email, id: user._id }, process.env.SECRET_KEY, {
-      expiresIn: "1w"});
+    const role = user.role || "user"; // Default to "user" if role is not set
+    let token = jwt.sign(
+      { email, id: user._id, role },
+      process.env.SECRET_KEY,
+      {
+        expiresIn: "1w",
+      },
+    );
+      res.cookie("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // Set to true in production
+    sameSite: "1ax", // Adjust based on your needs
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
+  });
 
-      return res.status(201).json({ message: "Signin successful", user, token });
-  }
-  else{
+    const redirectPath = role === "admin" ? "/admin" : "/";
+
+    return res.status(201).json({
+      message: "User Signin successful",
+      user,
+      token,
+      role,
+      redirect: redirectPath,
+    });
+  } else {
     return res.status(400).json({ message: "Invalid email or password" });
   }
-
 });
 
 router.get("/:id", async (req, res) => {
@@ -63,8 +92,6 @@ router.get("/:id", async (req, res) => {
     return res.status(404).json({ message: "User not found" });
   }
   return res.status(200).json({ user });
-})
-  
-  
+});
 
 module.exports = router;

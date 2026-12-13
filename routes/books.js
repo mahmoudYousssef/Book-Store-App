@@ -2,6 +2,10 @@ const express = require("express");
 const router = express.Router();
 const Book = require("../models/BookSchema");
 const multer = require("multer");
+const { auth } = require("../auth/middleware");
+
+
+
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -15,7 +19,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-router.post("/createBook", upload.single("coverImage"), async (req, res) => {
+router.post("/createBook",auth("admin"), upload.single("coverImage"), async (req, res) => {
   try {
     const {
       title,
