@@ -6,6 +6,8 @@ import AdminLayout from "./components/admin/AdminLayout";
 import AddBook from "./components/admin/AddBook";
 import Allbooks from "./components/admin/AllBook";
 import { AuthProvider } from "./auth/AuthContext";
+import Signup from './pages/Signup';
+import Login from "./pages/Login";
 
 function App() {
   const location = useLocation();
@@ -16,6 +18,8 @@ function App() {
       {!hideHeader && <Header />}
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Allbooks />} />

@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 
 function Header() {
   const navLinks = [
@@ -10,6 +11,7 @@ function Header() {
 
   const [isScrolled, setIsScrolled] = React.useState(false);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const navigate = useNavigate();
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -57,11 +59,17 @@ function Header() {
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
         <button
+          onClick={() => {
+            navigate("/login");
+          }}
           className={`ml-4  ${isScrolled ? "text-white bg-[#F86D72]" : "bg-[#F86D72] text-white"}`}
         >
           Login
         </button>{" "}
         <button
+          onClick={() => {
+            navigate("/signup");
+          }}
           className={`ml-4  ${isScrolled ? "text-white bg-[#F86D72]" : "bg-[#F86D72] text-white"}`}
         >
           signup

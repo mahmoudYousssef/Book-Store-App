@@ -4,6 +4,7 @@ const router = express.Router();
 const User = require("../models/UserSchema");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { auth, cookieAuth } = require("../auth/middleware");
 
 router.post("/register", async (req, res) => {
   const { email, password, name } = req.body;
@@ -38,9 +39,9 @@ router.post("/register", async (req, res) => {
   );
   res.cookie("token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production", // Set to true in production
-    sameSite: "1ax", // Adjust based on your needs
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: WEEK,
   });
   res
     .status(201)
@@ -57,7 +58,13 @@ router.post("/signin", async (req, res) => {
 
   let user = await User.findOne({ email });
   if (user && (await bcrypt.compare(password, user.password))) {
-    const role = user.role || "user"; // Default to "user" if role is not set
+    console.log("===DEBUG INFO ===");
+    console.log("User found:", user);
+    console.log("Raw role value:", user.role);
+    console.log("Role type:", typeof user.role);
+    console.log("Role length:", user.role?.length);
+
+    const role = (user.role || "user").trim(); // Default to "user" if role is not set
     let token = jwt.sign(
       { email, id: user._id, role },
       process.env.SECRET_KEY,
@@ -65,12 +72,12 @@ router.post("/signin", async (req, res) => {
         expiresIn: "1w",
       },
     );
-      res.cookie("token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production", // Set to true in production
-    sameSite: "1ax", // Adjust based on your needs
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
-  });
+    res.cookie("token", token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: WEEK,
+    });
 
     const redirectPath = role === "admin" ? "/admin" : "/";
 
@@ -86,12 +93,41 @@ router.post("/signin", async (req, res) => {
   }
 });
 
-router.get("/:id", async (req, res) => {
-  const user = await User.findById(req.params.id, "-password");
-  if (!user) {
-    return res.status(404).json({ message: "User not found" });
+router.get("/verify", cookieAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+    res.status(200).json({ 
+      message:"Token valid",
+      user:{
+        id:user._id,
+        email: user.email,
+        name: user.name,
+        role: user.role
+
+      }
+     });
   }
-  return res.status(200).json({ user });
+  catch (error) {
+    return res.status(401).json({ message: "Invalid token" });
+  }
+});
+router.post("/logout", async(req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+  res.status(200).json({ message: "Logged out successfully" });
+});
+
+router.get("/:id", auth, async (req, res) => {
+  if (req.params.id !== req.user.id) {
+    return res.status(403).json({ message: "Forbidden" });
+  }
+  res.json({ user: req.user });
 });
 
 module.exports = router;
