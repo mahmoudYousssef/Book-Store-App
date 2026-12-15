@@ -7,7 +7,7 @@ function Allbooks() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin  } = useAuth();
   useEffect(() => {
     const fetchBooks = async () => {
       try {
