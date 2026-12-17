@@ -4,3 +4,5 @@ node_modules
 # cover images uploaded through the admin dashboard
 public/images/*
 !public/images/.gitkeep
+.vercel
+.env*

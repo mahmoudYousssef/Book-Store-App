@@ -1,20 +1,64 @@
 {
   "version": 2,
-  "builds": [
-    { "src": "api/index.js", "use": "@vercel/node" },
-    {
-      "src": "frontend/book-store/package.json",
-      "use": "@vercel/static-build",
-      "config": { "distDir": "build" }
+  "buildCommand": "cd frontend/book-store && npm install --no-audit --no-fund && CI=false npm run build && cd ../.. && rm -rf public_build && cp -r frontend/book-store/build public_build",
+  "outputDirectory": "public_build",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30
     }
-  ],
-  "routes": [
-    { "src": "/(users|books|category|admin|carts|orders|images)(/.*)?", "dest": "/api/index.js" },
-    { "src": "/static/(.*)", "dest": "/frontend/book-store/build/static/$1" },
-    { "src": "/favicon.ico", "dest": "/frontend/book-store/build/favicon.ico" },
-    { "src": "/manifest.json", "dest": "/frontend/book-store/build/manifest.json" },
-    { "src": "/robots.txt", "dest": "/frontend/book-store/build/robots.txt" },
-    { "src": "/(img_1.jpg|img_2.jpg|img_3.jpg|logo.png|logo192.png|logo512.png)", "dest": "/frontend/book-store/build/$1" },
-    { "src": "/(.*)", "dest": "/frontend/book-store/build/index.html" }
+  },
+  "rewrites": [
+    {
+      "source": "/carts",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/orders",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/users/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/books/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/carts/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/orders/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/category/getCategories",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/category/createCategory",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin/getBooks",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin/createBook",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin/updateBook/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/admin/deleteBook/(.*)",
+      "destination": "/api/index.js"
+    }
   ]
 }
