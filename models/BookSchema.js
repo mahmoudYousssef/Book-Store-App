@@ -18,9 +18,10 @@ const BookSchema = new mongoose.Schema({
     required: true,
   },
   stock: {
-    type: String,
+    type: Number,
     required: true,
     default: 0,
+    min: 0,
   },
   isFeatured: {
     type:Boolean,
@@ -31,8 +32,10 @@ const BookSchema = new mongoose.Schema({
     default: false,
   },
   discountPercent: {
-    type: String,
-    default: "0",
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100,
   },
   category: {
     type:mongoose.Schema.ObjectId, ref:"Category"

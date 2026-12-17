@@ -39,6 +39,9 @@ router.post("/add", cookieAuth, async (req, res) => {
     console.log("Received bookId:", bookId);
 
     const book = await Book.findById(bookId);
+    if (!book) {
+      return res.status(404).json({ message: "Book not found" });
+    }
 
     let cart = await Cart.findOne({ user: req.user.id }).populate(
       "items.book",
@@ -96,7 +99,14 @@ router.put("/update", cookieAuth, async (req, res) => {
       return res.status(404).json({ message: "Cart not found" });
     }
 
-    const item = cart.items.find((it) => it.book._id.toString() === bookId);
+    const item = cart.items.find(
+      (it) =>
+        (it.book._id ? it.book._id.toString() : it.book.toString()) === bookId,
+    );
+
+    if (!item) {
+      return res.status(404).json({ message: "Item not found in cart" });
+    }
 
     const book = await Book.findById(bookId);
 
@@ -152,11 +162,18 @@ router.delete("/remove/:bookId", cookieAuth, async (req, res) => {
     const book = await Book.findById(bookId);
 
     if (book) {
-      book.stock += 1;
+      book.stock += item.quantity;
       await book.save();
     }
 
     cart.items.splice(itemIndex, 1);
+
+    cart.totalItems = cart.items.reduce((sum, it) => sum + it.quantity, 0);
+    cart.totalAmount = cart.items.reduce(
+      (sum, it) => sum + it.price * it.quantity,
+      0,
+    );
+
     await cart.save();
 
     const populatedCart = await Cart.findById(cart._id).populate(

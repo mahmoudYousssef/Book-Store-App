@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useCart } from '../auth/CartContext'
+import imageUrl from '../utils/imageUrl'
 function BookDetails() {
 
     const {id} = useParams()
@@ -35,12 +36,19 @@ function BookDetails() {
     </div>
   );
 
+  if (!book || book.message)
+    return (
+      <div className="min-h-screen flex items-center justify-center mt-48">
+        <p className="text-gray-500 text-lg">Book not found.</p>
+      </div>
+    );
+
   return (
     <div className='mt-56 max-w-6xl mx-auto px-6'>
         <div className='grid grid-cols-1 md:grid-cols-2  gap-10 items-start  bg-white shadow-md rounded-lg p-6'>
 
         <div className='flex justify-center'>
-        <img className='w-80 h-[450px] object-cover rounded-lg shadow' src={`http://localhost:5000/images/${book.coverImage}`}/>
+        <img className='w-80 h-[450px] object-cover rounded-lg shadow' src={imageUrl(book.coverImage)} alt={book?.title}/>
 
 
         </div>
@@ -65,10 +73,15 @@ function BookDetails() {
                </div>
 
            <button
-            onClick={() => {addToCart(book._id);
-               
-                setMessage("Added To Cart Successfully")
-              
+            onClick={async () => {
+                const result = await addToCart(book._id);
+
+                if (result?.requiresLogin) {
+                  navigate("/login");
+                  return;
+                }
+
+                setMessage(result?.error || "Added To Cart Successfully");
               }}
 
             

@@ -1,8 +1,8 @@
 # Book Store App
 
-A book store REST API built with Node.js, Express and MongoDB. The React frontend is still in progress.
+A full stack book store built with the MERN stack: a Node/Express REST API on MongoDB, and a React storefront with a customer-facing shop and an admin dashboard.
 
-The API handles books, categories and users: create a book with an optional cover image, list books with their category, update and delete them, and register or sign in users with hashed passwords and JWT tokens.
+The store ships with a seeded catalogue of 65 real books in 8 categories, so a fresh clone has something to show instead of an empty page.
 
 ## Tech stack
 
@@ -14,8 +14,10 @@ The API handles books, categories and users: create a book with an optional cove
 - dotenv for configuration
 
 **Frontend**
-- React 19, bootstrapped with Create React App
-- react-router-dom installed for the pages that are coming next
+- React 19 with Create React App
+- react-router-dom for the pages
+- Tailwind CSS
+- lucide-react for icons, react-multi-carousel for the hero slider
 
 ## Project structure
 
@@ -26,79 +28,60 @@ Book-Store-App/
 │   └── db.js              # Mongoose connection
 ├── models/
 │   ├── BookSchema.js
+│   ├── CartSchema.js
 │   ├── CategorySchema.js
 │   └── UserSchema.js
 ├── routes/
+│   ├── admin.js           # admin dashboard endpoints (cookie auth)
 │   ├── books.js
+│   ├── carts.js
 │   ├── category.js
 │   └── users.js
+├── scripts/
+│   ├── seed.js            # seeds categories, books and an admin user
+│   └── seed-data.js       # the catalogue itself
 └── frontend/
     └── book-store/        # React app (Create React App)
+        └── src/
+            ├── auth/      # AuthContext, CartContext
+            ├── components/
+            ├── pages/
+            └── utils/
 ```
 
-## API endpoints
+## Running it
 
-### Users
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/users/register` | Create a user. Body: `name`, `email`, `password`. The password is hashed with bcrypt and the response includes a JWT valid for one week. |
-| POST | `/users/signin` | Sign in with `email` and `password`. Returns the user and a JWT valid for one week. |
-| GET | `/users/:id` | Get one user by id. |
-
-### Books
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/books/createBook` | Create a book. Send it as `multipart/form-data` with an optional `coverImage` file. Required fields: `title`, `author`, `description`, `price`, `stock`, `category` (a category id). Optional: `isOnSale`, `discountPercent`. The uploaded file is saved to `./public/images`, so create that folder in the project root before sending one. |
-| GET | `/books/getBooks` | List every book, with the category name populated. |
-| GET | `/books/:id` | Get one book with its category name. |
-| PUT | `/books/updatedBook/:id` | Update a book with the fields sent in the body. |
-| DELETE | `/books/deleteBook/:id` | Delete a book. |
-
-### Categories
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/category/createCategory` | Create a category. Body: `name`. |
-
-## Data models
-
-**Book**: `title`, `author`, `description`, `price`, `stock`, `isOnSale`, `discountPercent`, `category` (reference to a Category), `coverImage`.
-
-**Category**: `name`.
-
-**User**: `name`, `email` (unique), `password` (stored hashed).
-
-## Getting started
-
-### Backend
+### 1. Backend
 
 ```bash
-git clone https://github.com/mahmoudYousssef/Book-Store-App.git
-cd Book-Store-App
 npm install
+cp .env.example .env      # then fill in MONGO_URI and SECRET_KEY
+npm run seed              # loads the 8 categories, 65 books and an admin user
+npm run dev               # nodemon server.js, API on http://localhost:5000
 ```
 
-Create a `.env` file in the project root:
+`npm run seed` is safe to run more than once: categories are matched by name and books by title, so it updates existing rows instead of duplicating them.
+
+The seed also creates an admin account for the dashboard:
+
+```
+email:    admin@bookstore.dev
+password: Admin@12345
+```
+
+Change those with `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before seeding.
+
+`.env` keys:
 
 ```
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET_Key=your_jwt_secret
+MONGO_URI=mongodb://127.0.0.1:27017/bookstore
+SECRET_KEY=change-me-to-a-long-random-string
 ```
 
-`MONGO_URI` is a MongoDB connection string, either a local server or a MongoDB Atlas cluster. `JWT_SECRET_Key` is the secret used to sign the login tokens. Without `PORT` the server listens on `3000`, the same port the React dev server uses, so set `PORT=5000`.
+`PORT` defaults to 5000 because 3000 is the React dev server.
 
-Start the server:
-
-```bash
-npm run dev
-```
-
-The `dev` script runs `nodemon server.js`. nodemon is not listed in `package.json`, so install it first with `npm i -D nodemon` if you do not already have it globally. `node server.js` works too if you do not need the restart on change.
-
-### Frontend
+### 2. Frontend
 
 ```bash
 cd frontend/book-store
@@ -108,10 +91,92 @@ npm start
 
 The app opens on http://localhost:3000.
 
+## What is in the app
+
+- **Home**: hero slider, service highlights, a category browser and the featured books.
+- **Category page** (`/category/:id`): every book in one category.
+- **Book page** (`/bookDetails/:id`): cover, description, price, stock and add to cart.
+- **Cart** (`/cart`): quantities, per-line totals and the cart total.
+- **Login / Signup** (`/login`, `/signup`).
+- **Admin dashboard** (`/admin`): all books, add a book with a cover upload, edit and delete.
+
+Visitors can browse everything. Adding to the cart needs an account, so a signed-out visitor is sent to the login page.
+
+## API endpoints
+
+### Users
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/users/register` | Create a user. Body: `name`, `email`, `password`. Returns the user and a JWT valid for one week. |
+| POST | `/users/signin` | Sign in. Body: `email`, `password`. Sets the auth cookie and returns the user, the token and the redirect path. |
+| GET | `/users/verify` | Returns the signed-in user, or `user: null` when nobody is signed in. |
+| POST | `/users/logout` | Clears the auth cookie. |
+| GET | `/users/:id` | Get one user by id (Bearer token, only your own). |
+
+### Books
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/books/getBooks` | List every book with its category. `?category=<id>` filters by category. |
+| GET | `/books/:id` | Get one book with its category. |
+| POST | `/books/createBook` | Create a book (admin, cookie auth). `multipart/form-data`, optional `coverImage` file. |
+| PUT | `/books/updateBook/:id` | Update a book (admin, cookie auth). |
+| DELETE | `/books/deleteBook/:id` | Delete a book (admin, cookie auth). |
+
+### Categories
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/category/getCategories` | List every category. |
+| POST | `/category/createCategory` | Create a category. Body: `name`. |
+
+### Cart
+
+Every cart endpoint needs the auth cookie.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/carts` | The signed-in user's cart, created on first read. |
+| POST | `/carts/add` | Body: `bookId`. Adds one copy, or increments the quantity. |
+| PUT | `/carts/update` | Body: `bookId`, `quantity`. |
+| DELETE | `/carts/remove/:bookId` | Removes the line and returns the stock. |
+
+### Admin
+
+Cookie auth plus the `admin` role. These are the endpoints the dashboard uses.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/admin/getBooks` | All books with their category. |
+| POST | `/admin/createBook` | Create a book from the dashboard, with an optional cover upload. |
+| GET | `/admin/:id` | One book. |
+| PUT | `/admin/updateBook/:id` | Update a book. |
+| DELETE | `/admin/deleteBook/:id` | Delete a book. |
+
+### Images
+
+Uploaded covers are served from `/images/<file>`, for example `http://localhost:5000/images/1699999999-coverImage.jpg`.
+
+## Data models
+
+**Book**: `title`, `author`, `description`, `price`, `stock`, `isFeatured`, `isOnSale`, `discountPercent`, `category` (reference to a Category), `coverImage` (an uploaded file name, or a full URL as the seeded books use).
+
+**Category**: `name`.
+
+**User**: `name`, `email` (unique), `password` (stored hashed), `role` (`user` or `admin`).
+
+**Cart**: one per user, with `items` (`book`, `quantity`, `price`), `totalItems` and `totalAmount`.
+
+## The catalogue
+
+`scripts/seed-data.js` holds 65 real titles across Fiction, Mystery & Thriller, Science Fiction, Fantasy, Biography & Memoir, History, Business & Economics and Self-Help. Cover images come from [Open Library](https://openlibrary.org/dev/docs/api/covers), referenced by ISBN or cover id, so no image files are stored in the repository. Books added through the dashboard upload a file to `public/images/` instead.
+
 ## Status
 
-- Backend: books, categories and users are implemented with the endpoints listed above.
-- Frontend: a Create React App scaffold with a placeholder header component. The book pages, auth screens and cart are not built yet.
+- Backend: books, categories, users, cart and the admin endpoints are implemented.
+- Frontend: home, category, book, cart, auth and admin pages are built and wired to the API.
+- `npm run build` compiles with no warnings and the app runs with no console errors.
 - No tests and no deployment yet.
 
 ## Author

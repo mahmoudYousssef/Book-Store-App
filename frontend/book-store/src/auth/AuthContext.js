@@ -17,6 +17,8 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         checkAuthStatus()
+        // run once on mount
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const normalizeRole = (r) =>
@@ -31,7 +33,7 @@ export const AuthProvider = ({ children }) => {
             if (response.ok) {
                 const data = await response.json()
                 const role = normalizeRole(data?.user?.role);
-                setUser({ ...data.user, role });
+                setUser(data?.user ? { ...data.user, role } : null);
             } else {
                 setUser(null)
             }
@@ -95,7 +97,7 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         try {
-            const response = await fetch("http://localhost:5000/users/logout", {
+            await fetch("http://localhost:5000/users/logout", {
                 method: "POST",
                 credentials: 'include',
             })

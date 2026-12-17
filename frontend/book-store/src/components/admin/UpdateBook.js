@@ -30,6 +30,7 @@ function UpdateBook() {
             const res = await fetch(`http://localhost:5000/books/updateBook/${id}`,{
                 method:"PUT",
                  headers: { "Content-Type": "application/json" },
+                 credentials: "include",
                  body:JSON.stringify(book)
             })
 
@@ -51,7 +52,8 @@ function UpdateBook() {
         if(!window.confirm("are you sure you want to delete this book")) return
         try {
             const res = await fetch(`http://localhost:5000/books/deleteBook/${id}`,{
-                method:"DELETE"
+                method:"DELETE",
+                credentials: "include"
             })
 
             const data = await res.json()
@@ -109,8 +111,8 @@ function UpdateBook() {
       <input
         className="border p-2 w-full mb-3"
         type="number"
-        name="price"
-        value={book.stock || ""}
+        name="stock"
+        value={book.stock ?? ""}
         onChange={handleChange}
         placeholder="Stock"
       />

@@ -1,10 +1,12 @@
 {
   "name": "bookstoreapp",
   "version": "1.0.0",
-  "description": "",
+  "description": "Book store REST API and React front end (MERN)",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon server.js"
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node scripts/seed.js"
   },
   "keywords": [],
   "author": "",

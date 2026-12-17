@@ -6,6 +6,9 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { auth, cookieAuth } = require("../auth/middleware");
 
+// one week in milliseconds, used for the auth cookie
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
 router.post("/register", async (req, res) => {
   const { email, password, name } = req.body;
   if (!email || !password || !name) {
@@ -43,9 +46,11 @@ router.post("/register", async (req, res) => {
     secure: process.env.NODE_ENV === "production",
     maxAge: WEEK,
   });
+  const { password: _hashedPassword, ...safeUser } = newUSer.toObject();
+
   res
     .status(201)
-    .json({ message: "User registered successfully", user: newUSer, token });
+    .json({ message: "User registered successfully", user: safeUser, token });
 });
 
 router.post("/signin", async (req, res) => {
@@ -58,12 +63,6 @@ router.post("/signin", async (req, res) => {
 
   let user = await User.findOne({ email });
   if (user && (await bcrypt.compare(password, user.password))) {
-    console.log("===DEBUG INFO ===");
-    console.log("User found:", user);
-    console.log("Raw role value:", user.role);
-    console.log("Role type:", typeof user.role);
-    console.log("Role length:", user.role?.length);
-
     const role = (user.role || "user").trim(); // Default to "user" if role is not set
     let token = jwt.sign(
       { email, id: user._id, role },
@@ -81,9 +80,11 @@ router.post("/signin", async (req, res) => {
 
     const redirectPath = role === "admin" ? "/admin" : "/";
 
-    return res.status(201).json({
+    const { password: _hashedPassword, ...safeUser } = user.toObject();
+
+    return res.status(200).json({
       message: "User Signin successful",
-      user,
+      user: safeUser,
       token,
       role,
       redirect: redirectPath,
@@ -93,25 +94,34 @@ router.post("/signin", async (req, res) => {
   }
 });
 
-router.get("/verify", cookieAuth, async (req, res) => {
+router.get("/verify", async (req, res) => {
+  // Returns 200 with user: null when nobody is signed in, so a visitor simply
+  // loading the site does not trigger a failed request in the console.
+  const token = req.cookies.token;
+
+  if (!token) {
+    return res.status(200).json({ message: "Not signed in", user: null });
+  }
+
   try {
-    const user = await User.findById(req.user.id).select("-password");
+    const decoded = jwt.verify(token, process.env.SECRET_KEY);
+    const user = await User.findById(decoded.id).select("-password");
+
     if (!user) {
-      return res.status(401).json({ message: "User not found" });
+      return res.status(200).json({ message: "Not signed in", user: null });
     }
-    res.status(200).json({ 
-      message:"Token valid",
-      user:{
-        id:user._id,
+
+    res.status(200).json({
+      message: "Token valid",
+      user: {
+        id: user._id,
         email: user.email,
         name: user.name,
-        role: user.role
-
-      }
-     });
-  }
-  catch (error) {
-    return res.status(401).json({ message: "Invalid token" });
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    return res.status(200).json({ message: "Not signed in", user: null });
   }
 });
 router.post("/logout", async(req, res) => {

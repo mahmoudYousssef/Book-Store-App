@@ -1,26 +1,24 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
 function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setErr("");
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/users/signin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(form),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || "Login feiled");
+      const result = await login(form);
 
+      if (!result.success) throw new Error(result.error || "Login failed");
+
+      const data = result.data || {};
       const role = data?.role || "user";
       const redirect = data?.redirect || (role === "admin" ? "/admin" : "/");
       navigate(redirect, { replace: true });

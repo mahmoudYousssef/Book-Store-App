@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 
 function Signup() {
 
@@ -8,6 +9,7 @@ function Signup() {
    const [loading ,setLoading] = useState(false)
     const [err,setErr] = useState("")
    const navigate = useNavigate()
+   const { register } = useAuth()
 
 
    const onSubmit=async(e)=>{
@@ -16,17 +18,9 @@ function Signup() {
     setLoading(true)
 
     try{
-   const res = await fetch("http://localhost:5000/users/register",{
-     method:"POST",
-     headers: { "Content-Type": "application/json" },
-    credentials: "include", 
-    body: JSON.stringify(form),
+   const result = await register(form)
 
-   })
-
-   const data = await res.json()
-
-    if (!res.ok) throw new Error(data?.message || "Register failed");
+    if (!result.success) throw new Error(result.error || "Register failed");
 
     navigate("/")
 

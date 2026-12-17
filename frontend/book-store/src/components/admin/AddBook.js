@@ -275,17 +275,6 @@ fd.append("discountPercent", String(form.discountPercent));
             </label>
 
 
-              <label className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
-                name="isFeatured"
-                checked={form.discountPercent}
-                onChange={onChange}
-                className="h-4 w-4 rounded border-slate-300"
-              />
-              <span className="text-sm">discount Percent</span>
-            </label>
-
             <label className="inline-flex items-center gap-2">
               <input
                 type="checkbox"

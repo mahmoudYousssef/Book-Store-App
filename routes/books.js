@@ -1,15 +1,13 @@
 const express = require("express");
 const router = express.Router();
+const path = require("path");
 const Book = require("../models/BookSchema");
 const multer = require("multer");
-const { auth } = require("../auth/middleware");
-
-
-
+const { cookieAuth, adminOnly } = require("../auth/middleware");
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, "./public/images");
+    cb(null, path.join(__dirname, "..", "public", "images"));
   },
   filename: (req, file, cb) => {
     const filename = Date.now() + "-" + file.originalname;
@@ -19,53 +17,68 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-router.post("/createBook",auth("admin"), upload.single("coverImage"), async (req, res) => {
-  try {
-    const {
-      title,
-      author,
-      description,
-      price,
-      stock,
-      isFeatured,
-      isOnSale,
-      discountPercent,
-      category,
-      coverImage,
-    } = req.body;
+router.post(
+  "/createBook",
+  cookieAuth,
+  adminOnly,
+  upload.single("coverImage"),
+  async (req, res) => {
+    try {
+      const {
+        title,
+        author,
+        description,
+        price,
+        stock,
+        isFeatured,
+        isOnSale,
+        discountPercent,
+        category,
+        coverImage,
+      } = req.body;
 
-    if (!title || !author || !description || !price || !stock || !category) {
-      return res.status(400).json({
-        message: "All fields are required",
+      if (!title || !author || !description || !price || !stock || !category) {
+        return res.status(400).json({
+          message: "All fields are required",
+        });
+      }
+
+      const newBook = new Book({
+        title,
+        author,
+        description,
+        price,
+        stock,
+        isFeatured,
+        isOnSale,
+        discountPercent,
+        category,
+        coverImage: req.file?.filename,
       });
+
+      await newBook.save();
+
+      res
+        .status(201)
+        .json({ message: "Book created successfully", book: newBook });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-
-    const newBook = new Book({
-      title,
-      author,
-      description,
-      price,
-      stock,
-      isFeatured,
-      isOnSale,
-      discountPercent,
-      category,
-      coverImage : req.file ?.filename,
-    });
-
-    await newBook.save();
-
-    res
-      .status(201)
-      .json({ message: "Book created successfully", book: newBook });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
 router.get("/getBooks", async (req, res) => {
   try {
-    const books = await Book.find().populate("category", "name");
+    const filter = {};
+    // /books/getBooks?category=<category id> returns only that category
+    if (req.query.category) {
+      filter.category = req.query.category;
+    }
+
+    const books = await Book.find(filter)
+      .populate("category", "name")
+      .sort({ title: 1 });
+
     return res.status(200).json({ books });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -87,26 +100,32 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.put("/updatedBook/:id", upload.single("coverImage"), async (req, res) => {
-  try {
-    const updatedBook = await Book.findByIdAndUpdate(
-      req.params.id,
-      req.body,
+router.put(
+  "/updateBook/:id",
+  cookieAuth,
+  adminOnly,
+  upload.single("coverImage"),
+  async (req, res) => {
+    try {
+      const updatedBook = await Book.findByIdAndUpdate(
+        req.params.id,
+        req.body,
 
-      { new: true }, // after updating the book, return the updated book instead of the old one
-    ).populate("category", "name");
-    if (!updatedBook) {
-      return res.status(404).json({ message: "Book not found" });
+        { returnDocument: "after" }, // after updating the book, return the updated book instead of the old one
+      ).populate("category", "name");
+      if (!updatedBook) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+      res
+        .status(200)
+        .json({ message: "Book updated successfully", book: updatedBook });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
-    res
-      .status(200)
-      .json({ message: "Book updated successfully", book: updatedBook });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+  },
+);
 
-router.delete("/deleteBook/:id", upload.single("coverImage"), async (req, res) => {
+router.delete("/deleteBook/:id", cookieAuth, adminOnly, async (req, res) => {
   try {
     const deletedBook = await Book.findByIdAndDelete(req.params.id);
     if (!deletedBook) {
