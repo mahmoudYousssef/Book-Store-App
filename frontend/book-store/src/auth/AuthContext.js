@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react"
+import API_BASE from "../utils/apiBase";
 
 export const AuthContext = createContext(null);
 
@@ -26,7 +27,7 @@ export const AuthProvider = ({ children }) => {
 
     const checkAuthStatus = async () => {
         try {
-            const response = await fetch("http://localhost:5000/users/verify", {
+            const response = await fetch(`${API_BASE}/users/verify`, {
                 method: "GET",
                 credentials: 'include',
             })
@@ -47,7 +48,7 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (credentials) => {
         try {
-            const response = await fetch("http://localhost:5000/users/signin", {
+            const response = await fetch(`${API_BASE}/users/signin`, {
                 method: "POST",
                 headers: {
                     'Content-Type': 'application/json',
@@ -72,7 +73,7 @@ export const AuthProvider = ({ children }) => {
 
     const register = async (userData) => {
         try {
-            const response = await fetch("http://localhost:5000/users/register", {
+            const response = await fetch(`${API_BASE}/users/register`, {
                 method: "POST",
                 headers: {
                     'Content-Type': 'application/json',
@@ -97,7 +98,7 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         try {
-            await fetch("http://localhost:5000/users/logout", {
+            await fetch(`${API_BASE}/users/logout`, {
                 method: "POST",
                 credentials: 'include',
             })

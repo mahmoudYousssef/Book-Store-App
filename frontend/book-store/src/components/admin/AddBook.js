@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import API_BASE from "../../utils/apiBase";
 
 function AddBook() {
     const [categories, setCategories] = useState([]);
@@ -36,7 +37,7 @@ function AddBook() {
         }
         const loadCats= async()=>{
             try {
-         const res = await fetch("http://localhost:5000/category/getCategories",{
+         const res = await fetch(`${API_BASE}/category/getCategories`,{
           method:"GET",
             credentials: "include",
          })
@@ -109,7 +110,7 @@ fd.append("discountPercent", String(form.discountPercent));
 
     try{
      setSubmitting(true);
-    const res = await fetch("http://localhost:5000/admin/createBook", {
+    const res = await fetch(`${API_BASE}/admin/createBook`, {
   method: "POST",
     credentials: "include",
            

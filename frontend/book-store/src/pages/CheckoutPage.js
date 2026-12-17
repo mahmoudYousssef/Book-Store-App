@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../auth/CartContext";
+import API_BASE from "../utils/apiBase";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const linkStyle = "font-semibold text-[#B6474C] underline underline-offset-4";
 const boxStyle = "mt-4 rounded-lg border bg-white p-5 shadow-sm";
-const api = "http://localhost:5000";
+const api = `${API_BASE}`;
 
 function CheckoutLayout({ title, children }) {
   return (

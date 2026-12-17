@@ -6,15 +6,26 @@ const app = express();
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 
-// Cover images are written here by multer and served from /images/<file>
+// Cover images are written here by multer and served from /images/<file>.
+// On a serverless host the filesystem is read-only, so this must not be fatal.
 const IMAGES_DIR = path.join(__dirname, "public", "images");
-fs.mkdirSync(IMAGES_DIR, { recursive: true });
+try {
+  fs.mkdirSync(IMAGES_DIR, { recursive: true });
+} catch (error) {
+  console.warn("image directory is not writable:", error.message);
+}
 
 app.use(cookieParser());
 
+// Comma separated list so the deployed front end can be added without code changes
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],

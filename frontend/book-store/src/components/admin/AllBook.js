@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import imageUrl from "../../utils/imageUrl";
+import API_BASE from "../../utils/apiBase";
 
 function Allbooks() {
   const [bookList, setBookList] = useState([]);
@@ -12,7 +13,7 @@ function Allbooks() {
   useEffect(() => {
     const fetchBooks = async () => {
       try {
-        const res = await fetch("http://localhost:5000/admin/getBooks", {
+        const res = await fetch(`${API_BASE}/admin/getBooks`, {
           method: "GET",
           credentials: "include",
           headers: {

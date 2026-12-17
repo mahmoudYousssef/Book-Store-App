@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useCart } from '../auth/CartContext'
 import imageUrl from '../utils/imageUrl'
+import API_BASE from "../utils/apiBase";
 function BookDetails() {
 
     const {id} = useParams()
@@ -14,7 +15,7 @@ function BookDetails() {
 
 
     useEffect(()=>{
-        fetch(`http://localhost:5000/books/${id}`)
+        fetch(`${API_BASE}/books/${id}`)
         .then((res)=>res.json())
         .then((data)=>{
             setBook(data)

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useCart } from '../auth/CartContext'
 import imageUrl from '../utils/imageUrl'
+import API_BASE from "../utils/apiBase";
 
 function CategoryPage() {
   const { id } = useParams()
@@ -16,8 +17,8 @@ function CategoryPage() {
     setLoading(true)
     setMessage("")
     Promise.all([
-      fetch(`http://localhost:5000/books/getBooks?category=${id}`).then((res) => res.json()),
-      fetch("http://localhost:5000/category/getCategories").then((res) => res.json()),
+      fetch(`${API_BASE}/books/getBooks?category=${id}`).then((res) => res.json()),
+      fetch(`${API_BASE}/category/getCategories`).then((res) => res.json()),
     ])
       .then(([bookData, categories]) => {
         const list = Array.isArray(bookData) ? bookData : bookData.books || []

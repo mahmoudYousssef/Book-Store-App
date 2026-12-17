@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
+import API_BASE from "../utils/apiBase";
 
 const CartContext = createContext();
 
-const API_URL = "http://localhost:5000";
+const API_URL = `${API_BASE}`;
 
 export function CartProvider({ children }) {
   const { user, loading: authLoading } = useAuth();

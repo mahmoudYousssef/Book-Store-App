@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useCart } from '../auth/CartContext';
 import { Link, useNavigate } from 'react-router-dom';
 import imageUrl from '../utils/imageUrl';
+import API_BASE from "../utils/apiBase";
 
 function FeaturedProducts() {
   const [bookList, setBookList] = useState([]);
@@ -10,7 +11,7 @@ function FeaturedProducts() {
   const navigate = useNavigate()
 
 useEffect(() => {
-  fetch("http://localhost:5000/books/getBooks")
+  fetch(`${API_BASE}/books/getBooks`)
     .then(res => res.json())
     .then(data => {
       const list = Array.isArray(data) ? data : data.books || data.data;
