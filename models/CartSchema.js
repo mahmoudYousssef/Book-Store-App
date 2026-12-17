@@ -28,6 +28,8 @@ const CartSchema = new mongoose.Schema({
         unique: true
     },
     items: [CartItemSchema],
+    // On standalone MongoDB, a committed checkout waits here for the Orders copy.
+    pendingOrder: { type: mongoose.Schema.Types.Mixed, select: false },
      totalAmount: {
         type: Number,
         default: 0
@@ -37,9 +39,6 @@ const CartSchema = new mongoose.Schema({
         default: 0
     }
 
-});
-
-
-
+}, { optimisticConcurrency: true });
 
 module.exports = mongoose.model('Cart', CartSchema);

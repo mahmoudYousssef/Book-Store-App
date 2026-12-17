@@ -4,18 +4,13 @@ const fs = require("fs");
 const app = express();
 
 const cors = require("cors");
-const dotenv = require("dotenv").config();
 const cookieParser = require("cookie-parser");
-
-const connectDB = require("./config/db");
 
 // Cover images are written here by multer and served from /images/<file>
 const IMAGES_DIR = path.join(__dirname, "public", "images");
 fs.mkdirSync(IMAGES_DIR, { recursive: true });
 
 app.use(cookieParser());
-
-connectDB();
 
 app.use(
   cors({
@@ -34,10 +29,30 @@ app.use("/books", require("./routes/books"));
 app.use("/category", require("./routes/category"));
 app.use("/admin", require("./routes/admin"));
 app.use("/carts", require("./routes/carts"));
+app.use("/orders", require("./routes/orders"));
 
-// 5000 by default: 3000 is the React dev server
-const PORT = process.env.PORT || 5000;
-
-app.listen(PORT, () => {
-  console.log(`server is runing on port ${PORT}`);
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Invalid JSON request." });
+  }
+  console.error(error);
+  return res.status(500).json({ message: "Something went wrong. Please try again." });
 });
+
+if (require.main === module) {
+  require("dotenv").config();
+  const connectDB = require("./config/db");
+  connectDB().then(async () => {
+    // Build the unique indexes before the first transaction or cart upsert.
+    await Promise.all([require("./models/CartSchema").init(), require("./models/OrderSchema").init()]);
+    const port = process.env.PORT || 5000;
+    app.listen(port, () => console.log(`Server running on port ${port}`));
+  }).catch(async (error) => {
+    console.error("Server startup failed:", error.message);
+    await require("mongoose").disconnect();
+    process.exitCode = 1;
+  });
+}
+
+module.exports = app;

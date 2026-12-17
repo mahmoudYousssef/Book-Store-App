@@ -30,12 +30,14 @@ Book-Store-App/
 │   ├── BookSchema.js
 │   ├── CartSchema.js
 │   ├── CategorySchema.js
+│   ├── OrderSchema.js
 │   └── UserSchema.js
 ├── routes/
 │   ├── admin.js           # admin dashboard endpoints (cookie auth)
 │   ├── books.js
 │   ├── carts.js
 │   ├── category.js
+│   ├── orders.js
 │   └── users.js
 ├── scripts/
 │   ├── seed.js            # seeds categories, books and an admin user
@@ -51,10 +53,12 @@ Book-Store-App/
 
 ## Running it
 
+Use Node.js 22 LTS and MongoDB. **Both a local standalone MongoDB and a replica set such as Atlas work.** For a quick local demo, use the localhost `MONGO_URI` in `.env.example`; no replica-set setup is required.
+
 ### 1. Backend
 
 ```bash
-npm install
+npm ci
 cp .env.example .env      # then fill in MONGO_URI and SECRET_KEY
 npm run seed              # loads the 8 categories, 65 books and an admin user
 npm run dev               # nodemon server.js, API on http://localhost:5000
@@ -85,7 +89,7 @@ SECRET_KEY=change-me-to-a-long-random-string
 
 ```bash
 cd frontend/book-store
-npm install
+npm ci
 npm start
 ```
 
@@ -97,6 +101,7 @@ The app opens on http://localhost:3000.
 - **Category page** (`/category/:id`): every book in one category.
 - **Book page** (`/bookDetails/:id`): cover, description, price, stock and add to cart.
 - **Cart** (`/cart`): quantities, per-line totals and the cart total.
+- **Demo checkout** (`/checkout`): review the cart and save an order. The confirmation (`/orders/:id`) shows the order reference and stays available after refresh to the account that placed it. No payment, cards, shipping or fulfillment.
 - **Login / Signup** (`/login`, `/signup`).
 - **Admin dashboard** (`/admin`): all books, add a book with a cover upload, edit and delete.
 
@@ -142,6 +147,15 @@ Every cart endpoint needs the auth cookie.
 | PUT | `/carts/update` | Body: `bookId`, `quantity`. |
 | DELETE | `/carts/remove/:bookId` | Removes the line and returns the stock. |
 
+### Orders
+
+Both endpoints require the auth cookie. A customer can only read their own order.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/orders` | Body: `cartId`, `cartVersion` (the cart's `__v`). The first request for that cart version saves an order and clears the cart, returning `201`. Repeating that exact request returns the same order with `200`. |
+| GET | `/orders/:id` | Get the signed-in customer's order receipt. |
+
 ### Admin
 
 Cookie auth plus the `admin` role. These are the endpoints the dashboard uses.
@@ -168,16 +182,34 @@ Uploaded covers are served from `/images/<file>`, for example `http://localhost:
 
 **Cart**: one per user, with `items` (`book`, `quantity`, `price`), `totalItems` and `totalAmount`.
 
+**Order**: stores the account, cart revision, title and price snapshots, quantities and the total in USD cents. Changes to the catalogue do not rewrite a saved order.
+
+## Checkout design
+
+Cart additions reserve stock, so checkout does not take stock a second time. On a replica set, MongoDB transactions keep stock changes and cart updates together, and make saving an order and clearing the cart an all-or-nothing operation. On standalone MongoDB, one version-checked cart write saves the order snapshot and clears the cart together. The app then copies the snapshot to the Orders collection; reloading the receipt or retrying checkout recovers an interrupted copy. Cart stock edits on standalone undo the stock adjustment when the cart write rejects, but cannot recover a process crash between those two writes. Use a replica set outside a local demo.
+
+## Tests
+
+From the repository root, with a local MongoDB running:
+
+```bash
+TEST_MONGO_URI=mongodb://127.0.0.1:27017 npm test
+```
+
+Use a local or dedicated test instance, not the store database. The API suite creates and deletes its own uniquely named database. It uses Jest and Supertest to check account cookies, stock and totals, duplicate checkout requests, stale cart revisions and checkout recovery. To test the transaction path, set `TEST_MONGO_URI` to a test replica-set connection string instead.
+
+From `frontend/book-store`:
+
+```bash
+npm test -- --watchAll=false --runInBand
+npm run build
+```
+
+The React tests check quantity changes and rendered totals, login and logout, and checkout navigation.
+
 ## The catalogue
 
 `scripts/seed-data.js` holds 65 real titles across Fiction, Mystery & Thriller, Science Fiction, Fantasy, Biography & Memoir, History, Business & Economics and Self-Help. Cover images come from [Open Library](https://openlibrary.org/dev/docs/api/covers), referenced by ISBN or cover id, so no image files are stored in the repository. Books added through the dashboard upload a file to `public/images/` instead.
-
-## Status
-
-- Backend: books, categories, users, cart and the admin endpoints are implemented.
-- Frontend: home, category, book, cart, auth and admin pages are built and wired to the API.
-- `npm run build` compiles with no warnings and the app runs with no console errors.
-- No tests and no deployment yet.
 
 ## Author
 

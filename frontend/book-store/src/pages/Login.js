@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
 function Login() {
@@ -7,6 +7,7 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { login } = useAuth();
 
   const onSubmit = async (e) => {
@@ -21,7 +22,9 @@ function Login() {
       const data = result.data || {};
       const role = data?.role || "user";
       const redirect = data?.redirect || (role === "admin" ? "/admin" : "/");
-      navigate(redirect, { replace: true });
+      const returnTo = state?.returnTo;
+      const validReturn = typeof returnTo === "string" && /^\/(checkout|orders\/[a-f0-9]{24})$/i.test(returnTo);
+      navigate(role !== "admin" && validReturn ? returnTo : redirect, { replace: true });
     } catch (error) {
       setErr(error.message);
     } finally {

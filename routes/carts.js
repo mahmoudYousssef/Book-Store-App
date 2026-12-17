@@ -1,192 +1,84 @@
 const express = require("express");
-const router = express.Router();
+const mongoose = require("mongoose");
 const Cart = require("../models/CartSchema");
 const Book = require("../models/BookSchema");
-
 const { cookieAuth } = require("../auth/middleware");
+const { CartError, toCents, updateTotals } = require("../services/cart");
+const { supportsTransactions } = require("../services/mongo");
 
-router.get("/", cookieAuth, async (req, res) => {
+const router = express.Router();
+router.use(cookieAuth);
+const bookFields = { path: "items.book", select: "title author price coverImage stock", transform: (book, id) => book || { _id: id } };
+
+router.get("/", async (req, res, next) => {
   try {
-    let cart = await Cart.findOne({ user: req.user.id }).populate(
-      "items.book",
-      "title price coverImage stock",
-    );
-
-    if (!cart) {
-      cart = new Cart({ user: req.user.id, items: [] });
-      await cart.save();
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Cart retrieved successfully",
-      cart,
-    });
+    const cart = await Cart.findOneAndUpdate({ user: req.user.id }, { $setOnInsert: { user: req.user.id } }, { upsert: true, returnDocument: "after" }).populate(bookFields);
+    return res.json({ success: true, cart });
   } catch (error) {
-    console.error("Error retrieving cart:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error retrieving cart",
-      error: error.message,
-    });
+    return next(error);
   }
 });
 
-router.post("/add", cookieAuth, async (req, res) => {
-  console.log("req.body:", req.body);
-  try {
-    const { bookId } = req.body;
-    console.log("Received bookId:", bookId);
-
-    const book = await Book.findById(bookId);
-    if (!book) {
-      return res.status(404).json({ message: "Book not found" });
+function changeCart(change) {
+  return async (req, res, next) => {
+    const bookId = req.params.bookId || req.body?.bookId;
+    if (!mongoose.isObjectIdOrHexString(bookId)) return res.status(400).json({ message: "Invalid book ID." });
+    const quantity = req.body?.quantity;
+    if (change === "update" && (!Number.isSafeInteger(quantity) || quantity < 1)) {
+      return res.status(400).json({ message: "Quantity must be a whole number of at least one." });
     }
-
-    let cart = await Cart.findOne({ user: req.user.id }).populate(
-      "items.book",
-      "title price coverImage stock",
-    );
-
-    if (!cart) {
-      cart = new Cart({ user: req.user.id, items: [] });
+    try {
+      const mutate = async (session) => {
+        const current = await Cart.findOne({ user: req.user.id }).session(session)
+          || new Cart({ user: req.user.id, items: [] });
+        const item = current.items.find((entry) => entry.book.equals(bookId));
+        if (!item && change !== "add") throw new CartError(404, "Item not found in cart.");
+        const oldQuantity = item?.quantity || 0;
+        const newQuantity = change === "add" ? oldQuantity + 1 : change === "remove" ? 0 : quantity;
+        const delta = newQuantity - oldQuantity;
+        const book = await Book.findById(bookId).session(session);
+        if (!book && change !== "remove") throw new CartError(404, "Book not found.");
+        if (!item && (!Number.isSafeInteger(toCents(book.price)) || book.price < 0)) {
+          throw new CartError(409, "This book has an invalid price.");
+        }
+        let inventoryUpdated = false;
+        if (book && delta !== 0) {
+          const updated = await Book.updateOne(
+            delta > 0 ? { _id: bookId, stock: { $gte: delta } } : { _id: bookId },
+            { $inc: { stock: -delta } }, { session },
+          );
+          inventoryUpdated = updated.modifiedCount === 1;
+          if (!inventoryUpdated && delta > 0) throw new CartError(409, "Not enough stock.");
+        }
+        if (change === "remove") item.deleteOne();
+        else if (item) item.quantity = newQuantity;
+        else current.items.push({ book: bookId, price: toCents(book.price) / 100, quantity: newQuantity });
+        updateTotals(current);
+        try {
+          await current.save({ session });
+        } catch (error) {
+          // Replica sets roll back both writes. Standalone use is for local demos.
+          if (!session && inventoryUpdated) await Book.updateOne({ _id: bookId }, { $inc: { stock: delta } });
+          if (!session && (error instanceof mongoose.Error.VersionError || error.code === 11000)) {
+            throw new CartError(409, "Your cart changed. Reload it and try again.");
+          }
+          throw error;
+        }
+        return current.populate(bookFields);
+      };
+      const cart = await supportsTransactions()
+        ? await mongoose.connection.transaction(mutate)
+        : await mutate(null);
+      return res.json({ success: true, cart });
+    } catch (error) {
+      if (error instanceof CartError) return res.status(error.status).json({ message: error.message });
+      return next(error);
     }
+  };
+}
 
-    const itemIndex = cart.items.findIndex(
-      (it) =>
-        (it.book._id ? it.book._id.toString() : it.book.toString()) === bookId,
-    );
-
-    if (itemIndex > -1) {
-      cart.items[itemIndex].quantity += 1;
-    } else {
-      cart.items.push({ book: bookId, price: book.price, quantity: 1 });
-    }
-    book.stock -= 1;
-    await book.save();
-
-    cart.totalItems = cart.items.reduce((sum, item) => sum + item.quantity, 0);
-    cart.totalAmount = cart.items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0,
-    );
-
-    await cart.save();
-
-    const populatedCart = await Cart.findById(cart._id).populate(
-      "items.book",
-      "title price coverImage stock",
-    );
-
-    return res.json({ success: true, cart: populatedCart });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error adding to cart", error: error.message });
-  }
-});
-
-router.put("/update", cookieAuth, async (req, res) => {
-  try {
-    const { bookId, quantity } = req.body;
-
-    let cart = await Cart.findOne({ user: req.user.id }).populate(
-      "items.book",
-      "title price coverImage stock",
-    );
-
-    if (!cart) {
-      return res.status(404).json({ message: "Cart not found" });
-    }
-
-    const item = cart.items.find(
-      (it) =>
-        (it.book._id ? it.book._id.toString() : it.book.toString()) === bookId,
-    );
-
-    if (!item) {
-      return res.status(404).json({ message: "Item not found in cart" });
-    }
-
-    const book = await Book.findById(bookId);
-
-    const diff = quantity - item.quantity;
-
-    if (diff > 0) {
-      if (book.stock < diff)
-        return res.status(400).json({ message: "Not enough stock" });
-
-      book.stock -= diff;
-    } else {
-      book.stock += Math.abs(diff);
-    }
-
-    item.quantity = quantity;
-    await book.save();
-
-    cart.totalItems = cart.items.reduce((sum, item) => sum + item.quantity, 0);
-    cart.totalAmount = cart.items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0,
-    );
-
-    await cart.save();
-
-    const populatedCart = await Cart.findById(cart._id).populate(
-      "items.book",
-      "title price coverImage stock",
-    );
-
-    return res.json({ success: true, cart: populatedCart });
-  } catch (err) {
-    res
-      .status(500)
-      .json({ message: "Error updating cart", error: err.message });
-  }
-});
-
-router.delete("/remove/:bookId", cookieAuth, async (req, res) => {
-  try {
-    const { bookId } = req.params;
-    const cart = await Cart.findOne({ user: req.user.id });
-    if (!cart) return res.status(404).json({ message: "Cart not found" });
-
-    const itemIndex = cart.items.findIndex(
-      (it) => it.book.toString() === bookId,
-    );
-
-    if (itemIndex === -1) {
-      return res.status(404).json({ message: "Item not found in cart" });
-    }
-    const item = cart.items[itemIndex];
-    const book = await Book.findById(bookId);
-
-    if (book) {
-      book.stock += item.quantity;
-      await book.save();
-    }
-
-    cart.items.splice(itemIndex, 1);
-
-    cart.totalItems = cart.items.reduce((sum, it) => sum + it.quantity, 0);
-    cart.totalAmount = cart.items.reduce(
-      (sum, it) => sum + it.price * it.quantity,
-      0,
-    );
-
-    await cart.save();
-
-    const populatedCart = await Cart.findById(cart._id).populate(
-      "items.book",
-      "title price coverImage stock",
-    );
-
-    res.json({ success: true, cart: populatedCart });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error removing item", error: error.message });
-  }
-});
+router.post("/add", changeCart("add"));
+router.put("/update", changeCart("update"));
+router.delete("/remove/:bookId", changeCart("remove"));
 
 module.exports = router;
