@@ -181,7 +181,7 @@ Uploaded covers are served from `/images/<file>`, for example `http://localhost:
 
 ## Author
 
-Mahmoud Youssef, junior full stack developer (MERN).
+Mahmoud Youssef, full stack developer (MERN).
 
 - GitHub: [github.com/mahmoudYousssef](https://github.com/mahmoudYousssef)
 - LinkedIn: [linkedin.com/in/ma7moudyoussef](https://linkedin.com/in/ma7moudyoussef)
